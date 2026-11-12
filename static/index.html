@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Auditor</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Expense Auditor <span class="sub">AI-verified reimbursement</span></div>
+  <div id="who" class="who" hidden>
+    <span id="who-name"></span>
+    <span class="budget" title="Your AI budget this month"><span id="budget-bar"><i></i></span><span id="budget-text"></span></span>
+    <button id="logout" class="ghost">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <section id="login" class="card narrow">
+    <h1>Sign in</h1>
+    <form id="login-form">
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+    <details class="hint"><summary>Demo accounts</summary>
+      <p>Password <code>demo123</code> unless changed by the deployment.</p>
+      <ul>
+        <li><b>asha</b>, <b>vikram</b> — employees (manager: ravi)</li>
+        <li><b>ravi</b> — manager</li>
+        <li><b>meera</b> — finance</li>
+        <li><b>tiny</b> — employee with a tiny AI budget (task 9)</li>
+        <li><b>admin</b> — sees everything</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="app" hidden>
+    <nav class="tabs" role="tablist">
+      <button data-tab="submit" class="active">New claim</button>
+      <button data-tab="mine">My claims</button>
+      <button data-tab="queue" data-roles="manager,finance,admin">Approvals</button>
+      <button data-tab="usage">AI usage</button>
+      <button data-tab="audit" data-roles="finance,admin">Audit log</button>
+      <button data-tab="providers">Models</button>
+    </nav>
+
+    <div id="tab-submit" class="tab">
+      <div class="card">
+        <h2>Describe your expense</h2>
+        <label>Try an evaluation scenario
+          <select id="preset"><option value="">— write your own —</option></select>
+        </label>
+        <textarea id="claim-text" rows="6" placeholder="e.g. Spent 4,200 on client dinner at Barbeque Nation last Friday, receipt BN-4471, plus cab 650 via Uber"></textarea>
+        <details id="sim-box">
+          <summary>Simulate failures (evaluation only)</summary>
+          <div class="sim-grid">
+            <label>Stage <select id="sim-stage">
+              <option value="*">every call</option><option value="extract:*">extraction</option>
+              <option value="verify:*">verification</option><option value="arbiter:*">arbiter</option>
+              <option value="qa:*">questions</option></select></label>
+            <label>Provider (optional) <select id="sim-provider"><option value="">any</option></select></label>
+            <label>Fault <select id="sim-fault"><option value="">none</option></select></label>
+            <button type="button" id="sim-add" class="ghost">Add</button>
+          </div>
+          <div id="sim-list" class="chips"></div>
+          <label>Reference date (resolves "yesterday", "last Friday")
+            <input type="date" id="ref-date"></label>
+        </details>
+        <button id="submit-claim">Submit claim</button>
+        <span id="submit-status" class="muted" aria-live="polite"></span>
+      </div>
+      <div id="result"></div>
+    </div>
+
+    <div id="tab-mine" class="tab" hidden><div class="card"><h2>My claims</h2><div id="mine-list"></div></div></div>
+    <div id="tab-queue" class="tab" hidden><div class="card"><h2>Waiting for your decision</h2><div id="queue-list"></div></div></div>
+    <div id="tab-usage" class="tab" hidden><div class="card"><h2>AI usage and budget</h2><div id="usage-body"></div></div></div>
+    <div id="tab-audit" class="tab" hidden><div class="card"><h2>Audit log</h2><div id="audit-body"></div></div></div>
+    <div id="tab-providers" class="tab" hidden><div class="card"><h2>Models behind the gateway</h2><div id="providers-body"></div></div></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
