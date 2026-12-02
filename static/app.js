@@ -30,7 +30,7 @@ async function api(path, opts = {}) {
   });
   let data = null;
   try { data = await res.json(); } catch { data = null; }
-  if (res.status === 401) { signOut(); throw new Error("Please sign in again."); }
+  if (res.status === 401 && token && path !== "/api/login") { signOut(); throw new Error("Your session ended. Please sign in again."); }
   if (!res.ok) throw new Error((data && (data.detail || data.error)) || `Request failed (${res.status})`);
   return data;
 }

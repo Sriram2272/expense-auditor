@@ -171,7 +171,7 @@ def load_settings() -> Settings:
         mock_llm=mock,
         providers=providers,
         allow_fault_injection=_bool("ALLOW_FAULT_INJECTION", True),
-        demo_password=os.getenv("DEMO_PASSWORD", "demo123"),
+        demo_password=os.getenv("DEMO_PASSWORD") or "demo123",  # an empty value means the default
         user_monthly_budget_usd=_float("USER_MONTHLY_BUDGET_USD", 1.00),
         project_budget_usd=_float("PROJECT_BUDGET_USD", 20.00),
         request_timeout_s=_float("LLM_TIMEOUT_S", 20.0),
