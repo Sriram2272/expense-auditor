@@ -224,3 +224,17 @@ def test_idempotent_resubmission_returns_the_same_claim(client):
 def test_audit_chain_is_intact(client):
     r = client.get("/api/audit", headers=login(client, "admin")).json()
     assert r["chain"]["intact"] is True and r["chain"]["rows"] > 0
+
+
+def test_genuine_failures_open_the_circuit_but_simulated_ones_do_not(client, monkeypatch):
+    from app.providers import ProviderError
+
+    h = login(client, "asha")
+    submit(client, h, "Pens for the office yesterday 60", simulate={"extract:mock-fast": "outage"})
+    assert not main.gateway.circuit_open("mock-fast"), "a simulated outage must not lock the model out"
+
+    async def broken(*a, **k):
+        raise ProviderError("outage", "mock-fast HTTP 503")
+    monkeypatch.setattr(main.gateway.adapters["mock-fast"], "complete", broken)
+    submit(client, h, "Envelopes for the office yesterday 40")
+    assert main.gateway.circuit_open("mock-fast"), "three genuine failures open the breaker"

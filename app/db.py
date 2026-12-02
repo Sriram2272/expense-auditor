@@ -241,11 +241,11 @@ class Database:
             if c.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
                 pw = hash_password(demo_password)
                 seed = [
-                    (1, "admin", "Platform Admin", "admin", None, 1.00),
-                    (2, "ravi", "Ravi Kumar (Manager)", "manager", None, 0.10),
-                    (3, "meera", "Meera Iyer (Finance)", "finance", None, 0.10),
-                    (4, "asha", "Asha Reddy", "employee", 2, 0.05),
-                    (5, "vikram", "Vikram Singh", "employee", 2, 0.05),
+                    (1, "admin", "Platform Admin", "admin", None, 2.00),
+                    (2, "ravi", "Ravi Kumar (Manager)", "manager", None, 0.50),
+                    (3, "meera", "Meera Iyer (Finance)", "finance", None, 0.50),
+                    (4, "asha", "Asha Reddy", "employee", 2, 1.00),
+                    (5, "vikram", "Vikram Singh", "employee", 2, 1.00),
                     (6, "tiny", "Budget Test User", "employee", 2, 0.0002),
                 ]
                 c.executemany(

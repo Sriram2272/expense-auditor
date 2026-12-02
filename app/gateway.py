@@ -196,7 +196,10 @@ class Gateway:
                               version=prompt_version, status="error", attempt=attempt,
                               reason=choice.reason, error=str(exc))
                     attempts.append(f"{spec.name} attempt {attempt}: {exc}")
-                    self._trip(spec.name, exc.kind)
+                    if fault not in ERROR_FAULTS:
+                        # A simulated failure must not lock a healthy provider out
+                        # for real users; only genuine failures trip the breaker.
+                        self._trip(spec.name, exc.kind)
                     if exc.retryable and attempt <= self.settings.max_retries and not self.circuit_open(spec.name):
                         delay = min(exc.retry_after or self.backoff_base * 2 ** (attempt - 1), 4.0)
                         await asyncio.sleep(delay)

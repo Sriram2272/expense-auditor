@@ -125,8 +125,8 @@ def evaluate(items: list[dict], *, employee: dict, policy: dict, db, today: date
         "none found" if not ai["injection"] else f"suspicious text: {ai['injection_hits']}")
     add("R10 the two models agreed (or a third settled it)", ai["consensus"], "review",
         ai["consensus_detail"])
-    add("R11 verification was independent (different provider)", ai["independent"], "review",
-        "independent" if ai["independent"] else "verifier fell back to the extractor's provider")
+    add("R11 verification was independent (a different model)", ai["independent"], "review",
+        "independent" if ai["independent"] else "verifier fell back to the extractor's own model")
     rec = ai["recommendation"]
     add("R12 AI verifier recommendation", rec == "approve", "review",
         f"AI recommended '{rec}' (advisory only): {ai['recommendation_reason']}")

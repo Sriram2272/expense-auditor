@@ -92,12 +92,26 @@ def _providers(mock: bool) -> list[ProviderSpec]:
             price_in=_float("GEMINI_PRICE_IN", 0.30), price_out=_float("GEMINI_PRICE_OUT", 2.50),
             quality=3, latency=2,
         ),
+        # Three Claude tiers through one key: a cheap extractor, a stronger
+        # verifier and the strongest arbiter. Each is a separate entry so the
+        # router can keep the verifier and arbiter on a different model.
         ProviderSpec(
-            "claude", "anthropic", os.getenv("CLAUDE_MODEL", "claude-haiku-5-5"),
-            api_key_env="ANTHROPIC_API_KEY",
-            context_window=_int("CLAUDE_CONTEXT", 1_000_000),
-            price_in=_float("CLAUDE_PRICE_IN", 0.10), price_out=_float("CLAUDE_PRICE_OUT", 0.50),
+            "claude-haiku", "anthropic", os.getenv("CLAUDE_HAIKU_MODEL", "claude-haiku-5-5"),
+            api_key_env="ANTHROPIC_API_KEY", context_window=_int("CLAUDE_CONTEXT", 1_000_000),
+            price_in=_float("CLAUDE_HAIKU_PRICE_IN", 0.10), price_out=_float("CLAUDE_HAIKU_PRICE_OUT", 0.50),
+            quality=2, latency=1, supports_temperature=False,
+        ),
+        ProviderSpec(
+            "claude-sonnet", "anthropic", os.getenv("CLAUDE_SONNET_MODEL", "claude-sonnet-5-5"),
+            api_key_env="ANTHROPIC_API_KEY", context_window=_int("CLAUDE_CONTEXT", 1_000_000),
+            price_in=_float("CLAUDE_SONNET_PRICE_IN", 2.00), price_out=_float("CLAUDE_SONNET_PRICE_OUT", 10.00),
             quality=3, latency=2, supports_temperature=False,
+        ),
+        ProviderSpec(
+            "claude-opus", "anthropic", os.getenv("CLAUDE_OPUS_MODEL", "claude-opus-5-5"),
+            api_key_env="ANTHROPIC_API_KEY", context_window=_int("CLAUDE_CONTEXT", 1_000_000),
+            price_in=_float("CLAUDE_OPUS_PRICE_IN", 4.00), price_out=_float("CLAUDE_OPUS_PRICE_OUT", 20.00),
+            quality=3, latency=3, supports_temperature=False,
         ),
     ]
     if _bool("OLLAMA_ENABLED", False):
@@ -117,8 +131,8 @@ class Settings:
     providers: list[ProviderSpec] = field(default_factory=list)
     allow_fault_injection: bool = True
     demo_password: str = "demo123"
-    user_monthly_budget_usd: float = 0.05
-    project_budget_usd: float = 2.00
+    user_monthly_budget_usd: float = 1.00
+    project_budget_usd: float = 20.00
     request_timeout_s: float = 20.0
     max_retries: int = 2
     max_repair_attempts: int = 2
@@ -158,8 +172,8 @@ def load_settings() -> Settings:
         providers=providers,
         allow_fault_injection=_bool("ALLOW_FAULT_INJECTION", True),
         demo_password=os.getenv("DEMO_PASSWORD", "demo123"),
-        user_monthly_budget_usd=_float("USER_MONTHLY_BUDGET_USD", 0.05),
-        project_budget_usd=_float("PROJECT_BUDGET_USD", 2.00),
+        user_monthly_budget_usd=_float("USER_MONTHLY_BUDGET_USD", 1.00),
+        project_budget_usd=_float("PROJECT_BUDGET_USD", 20.00),
         request_timeout_s=_float("LLM_TIMEOUT_S", 20.0),
         max_retries=_int("LLM_MAX_RETRIES", 2),
         max_repair_attempts=_int("MAX_REPAIR_ATTEMPTS", 2),
