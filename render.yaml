@@ -23,5 +23,7 @@ services:
         value: "0"
       - key: ALLOW_FAULT_INJECTION
         value: "1"
+      - key: LLM_TIMEOUT_S
+        value: "90"
       - key: DATABASE_PATH
         value: data/expense_auditor.db
