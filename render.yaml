@@ -1,0 +1,27 @@
+# One-click deploy on Render: New + > Blueprint > pick this repo.
+# Keys marked sync:false are asked for in Render's dashboard; they never live in git.
+services:
+  - type: web
+    name: expense-auditor
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: MOCK_LLM
+        value: "0"
+      - key: ALLOW_FAULT_INJECTION
+        value: "1"
+      - key: DATABASE_PATH
+        value: data/expense_auditor.db
