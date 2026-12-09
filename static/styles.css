@@ -61,7 +61,18 @@ tr.bad td { background: var(--badbg); } tr.warnrow td { background: var(--warnbg
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 14px; }
 code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
 @media (max-width: 600px) { main { padding: 10px; } .card { padding: 12px; } }
-fieldset.mode { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px 10px; margin: 12px 0; }
+fieldset.mode { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; margin: 14px 0; }
 fieldset.mode legend { font-weight: 600; padding: 0 6px; }
-label.radio { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); }
-label.radio input { width: auto; margin-top: 4px; }
+.mode-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.mode-card { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 2px solid var(--line);
+  border-radius: 10px; cursor: pointer; color: var(--ink); background: #fff; }
+.mode-card:hover { border-color: #b9c0f0; }
+.mode-card:has(input:checked) { border-color: var(--brand); background: #f3f4ff; }
+.mode-card input[type="radio"] { width: 18px; height: 18px; flex: 0 0 18px; margin: 2px 0 0; padding: 0; accent-color: var(--brand); }
+.mode-body { display: flex; flex-direction: column; gap: 4px; }
+.mode-title { font-weight: 600; }
+.mode-desc { font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
+  background: var(--okbg); color: var(--ok); }
+.single-model { margin-top: 12px; max-width: 420px; }
+.single-model label { margin: 0 0 4px; }

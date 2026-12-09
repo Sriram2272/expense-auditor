@@ -341,4 +341,5 @@ def health():
 
 @app.get("/")
 def index():
-    return FileResponse(os.path.join(STATIC, "index.html"))
+    # Never cache the page, so a new deploy's CSS and JS (versioned links) load at once.
+    return FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-cache"})

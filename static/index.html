@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Expense Auditor</title>
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -56,13 +56,26 @@
         <textarea id="claim-text" rows="6" placeholder="e.g. Spent 4,200 on client dinner at Barbeque Nation last Friday, receipt BN-4471, plus cab 650 via Uber"></textarea>
         <fieldset class="mode">
           <legend>AI mode</legend>
-          <label class="radio"><input type="radio" name="ai-mode" value="multi" checked>
-            <span><b>Multi-model</b> (recommended): one model extracts, a different model verifies,
-            a third settles disagreements. Can auto-approve.</span></label>
-          <label class="radio"><input type="radio" name="ai-mode" value="single">
-            <span><b>Single model</b>: one model you choose reads the claim alone. Cheaper and faster,
-            but nothing cross-checks it, so it always goes to a manager.</span></label>
-          <label id="single-model-box" hidden>Model <select id="single-model"></select></label>
+          <div class="mode-options">
+            <label class="mode-card">
+              <input type="radio" name="ai-mode" value="multi" checked>
+              <span class="mode-body">
+                <span class="mode-title">Multi-model <span class="tag">recommended</span></span>
+                <span class="mode-desc">Haiku extracts, Sonnet verifies, Opus settles any disagreement. Can auto-approve.</span>
+              </span>
+            </label>
+            <label class="mode-card">
+              <input type="radio" name="ai-mode" value="single">
+              <span class="mode-body">
+                <span class="mode-title">Single model</span>
+                <span class="mode-desc">One model you choose reads the claim alone. Cheaper and faster, but nothing cross-checks it, so it always goes to a manager.</span>
+              </span>
+            </label>
+          </div>
+          <div id="single-model-box" class="single-model" hidden>
+            <label for="single-model">Which model?</label>
+            <select id="single-model"></select>
+          </div>
         </fieldset>
         <details id="sim-box">
           <summary>Simulate failures (evaluation only)</summary>
@@ -92,6 +105,6 @@
     <div id="tab-providers" class="tab" hidden><div class="card"><h2>Models behind the gateway</h2><div id="providers-body"></div></div></div>
   </section>
 </main>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=3"></script>
 </body>
 </html>
