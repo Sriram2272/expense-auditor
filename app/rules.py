@@ -126,7 +126,8 @@ def evaluate(items: list[dict], *, employee: dict, policy: dict, db, today: date
     add("R10 the two models agreed (or a third settled it)", ai["consensus"], "review",
         ai["consensus_detail"])
     add("R11 verification was independent (a different model)", ai["independent"], "review",
-        "independent" if ai["independent"] else "verifier fell back to the extractor's own model")
+        "independent" if ai["independent"] else ai.get("independent_detail")
+        or "verifier fell back to the extractor's own model")
     rec = ai["recommendation"]
     add("R12 AI verifier recommendation", rec == "approve", "review",
         f"AI recommended '{rec}' (advisory only): {ai['recommendation_reason']}")

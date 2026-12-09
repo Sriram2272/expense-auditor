@@ -107,6 +107,18 @@ class ClaimIn(BaseModel):
     idempotency_key: Optional[str] = Field(default=None, max_length=80)
     reference_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     simulate: dict[str, str] = Field(default_factory=dict)
+    mode: str = Field(default="multi", pattern=r"^(multi|single)$")
+    model: Optional[str] = None
+
+
+def ai_mode(body: ClaimIn) -> str:
+    """'multi', or 'single:<provider>' for a claim read by one chosen model only."""
+    if body.mode == "multi":
+        return "multi"
+    usable = [s.name for s in settings.providers if s.available()]
+    if body.model not in usable:
+        raise HTTPException(422, f"single-model mode needs one of the available models: {usable}")
+    return f"single:{body.model}"
 
 
 def fault_plan(sim: dict[str, str]) -> FaultPlan:
@@ -126,6 +138,7 @@ async def submit_claim(body: ClaimIn, user: dict = Depends(current_user),
     if len(body.text) > settings.max_input_chars:
         raise HTTPException(413, f"the note is longer than {settings.max_input_chars} characters; split it")
     faults = fault_plan(body.simulate)
+    mode = ai_mode(body)
     key = body.idempotency_key or idempotency_key
     if key:
         prior = db.one("SELECT * FROM claims WHERE employee_id = ? AND idempotency_key = ?", (user["id"], key))
@@ -134,11 +147,12 @@ async def submit_claim(body: ClaimIn, user: dict = Depends(current_user),
     ref = body.reference_date if (body.reference_date and settings.allow_fault_injection) else date.today().isoformat()
     with db.tx() as c:
         cur = c.execute("INSERT INTO claims (employee_id, status, raw_text, reference_date, idempotency_key,"
-                        " created_at, updated_at) VALUES (?, 'processing', ?, ?, ?, ?, ?)",
-                        (user["id"], body.text, ref, key, now_iso(), now_iso()))
+                        " ai_mode, created_at, updated_at) VALUES (?, 'processing', ?, ?, ?, ?, ?, ?)",
+                        (user["id"], body.text, ref, key, mode, now_iso(), now_iso()))
         claim_id = cur.lastrowid
         audit(c, claim_id=claim_id, actor_id=user["id"], stage="input", event="claim.submitted",
-              detail={"chars": len(body.text), "simulate": body.simulate, "reference_date": ref})
+              detail={"chars": len(body.text), "simulate": body.simulate, "reference_date": ref,
+                      "ai_mode": mode})
     await pipeline.run(claim_id, user, faults)
     return {"replayed": False, "claim": claim_view(db.one("SELECT * FROM claims WHERE id = ?", (claim_id,)))}
 
@@ -313,6 +327,7 @@ def policy(user: dict = Depends(current_user)):
 def meta():
     return {"mock_llm": settings.mock_llm, "fault_injection": settings.allow_fault_injection,
             "faults": sorted(ALL_FAULTS), "providers": [s.name for s in settings.providers],
+            "models": [{"name": s.name, "model": s.model} for s in settings.providers if s.available()],
             "primary": {t: (c[0].spec.name if (c := router.plan(t, settings.providers, 2000)) else None)
                         for t in ("extract", "verify")},
             "prompt_versions": {k: v["version"] for k, v in prompts.PROMPTS.items()}}

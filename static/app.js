@@ -77,7 +77,9 @@ function renderClaim(c, target = $("#result")) {
   const wrap = el("div", { class: "card" });
   wrap.append(el("div", { class: "row" },
     el("h2", {}, `Claim #${c.id} `, badge(c.status)),
-    el("span", { class: "muted" }, `${c.employee?.full_name || ""} · ${c.created_at} · total ${money(c.total_amount)}`)));
+    el("span", { class: "muted" }, `${c.employee?.full_name || ""} · ${c.created_at} · total ${money(c.total_amount)}`),
+    el("span", { class: "chip" }, (c.ai_mode || "multi").startsWith("single:")
+      ? `Single model: ${c.ai_mode.slice(7)}` : "Multi-model")));
   if (c.decision_reason) wrap.append(el("div", { class: "reason" }, c.decision_reason));
   if (c.ai_overridden) wrap.append(el("p", { class: "error" }, "⚠ The AI verifier recommended approval; the backend's rules overruled it."));
   if (c.injection_flag) wrap.append(el("p", { class: "error" }, "⚠ The note contains instructions aimed at the system. They were treated as data, and the claim needs a human."));
@@ -231,7 +233,12 @@ async function start() {
   $("#sim-fault").replaceChildren(el("option", { value: "" }, "none"), ...meta.faults.map((f) => el("option", { value: f }, f)));
   $("#sim-provider").replaceChildren(el("option", { value: "" }, "any"), ...meta.providers.map((p) => el("option", { value: p }, p)));
   $("#ref-date").value = new Date().toISOString().slice(0, 10);
+  $("#single-model").replaceChildren(...(meta.models || []).map((m) => el("option", { value: m.name }, `${m.name} (${m.model})`)));
 }
+document.querySelectorAll('input[name="ai-mode"]').forEach((r) => (r.onchange = () => {
+  $("#single-model-box").hidden = aiMode() !== "single";
+}));
+function aiMode() { return document.querySelector('input[name="ai-mode"]:checked').value; }
 
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -261,10 +268,13 @@ $("#sim-add").onclick = () => {
 };
 $("#submit-claim").onclick = async () => {
   const btn = $("#submit-claim"); btn.disabled = true;
-  $("#submit-status").textContent = "Running the AI workflow… (extraction, verification, rules)";
+  const single = aiMode() === "single";
+  $("#submit-status").textContent = single ? `Running ${$("#single-model").value} alone… (extraction, rules)`
+    : "Running the AI workflow… (extraction, verification, rules)";
   try {
     const r = await api("/api/claims", { method: "POST", body: {
       text: $("#claim-text").value, simulate: sims, reference_date: $("#ref-date").value || undefined,
+      mode: aiMode(), model: single ? $("#single-model").value : undefined,
       idempotency_key: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) } });
     renderClaim(r.claim); $("#submit-status").textContent = ""; refreshMe();
   } catch (e) { $("#submit-status").textContent = e.message; }

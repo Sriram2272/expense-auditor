@@ -128,6 +128,12 @@ class Pipeline:
         policy = self.db.active_policy()
         wf = Workflow()
         uid = employee["id"]
+        mode = claim.get("ai_mode") or "multi"
+        single = mode.split(":", 1)[1] if mode.startswith("single:") else None
+        wf.add("mode", "ok" if not single else "warn",
+               "multi-model: one model extracts, a different model verifies, a third settles disagreements"
+               if not single else f"single-model: only {single} reads this claim; nothing cross-checks it, "
+               "so it cannot be auto-approved")
 
         # 1. Pre-processing.
         hits = textproc.scan_injection(text)
@@ -139,7 +145,8 @@ class Pipeline:
             self._audit(claim_id, uid, "security", "prompt_injection_detected", {"phrases": hits})
 
         # 2. Context plan: fit the text into the largest usable model, else chunk.
-        live = [s for s in self.s.providers if s.available() and s.name not in self.gw.unavailable()]
+        live = [s for s in self.s.providers if s.available() and s.name not in self.gw.unavailable()
+                and (single is None or s.name == single)]
         if not live:
             wf.add("route", "fail", "no model provider is configured or reachable")
             self._save(claim_id, uid, wf, status="ai_unavailable",
@@ -172,7 +179,7 @@ class Pipeline:
                                         for s in live if router.fits(s, n + PROMPT_OVERHEAD[task], task)),
                                        default=float("inf"))
         estimate = sum(cheapest("extract", textproc.estimate_tokens(c)) for c in chunks) \
-            + cheapest("verify", min(tokens, safe_in))
+            + (0.0 if single else cheapest("verify", min(tokens, safe_in)))
         remaining = self.gw.remaining(employee)
         if estimate > remaining:
             wf.add("budget", "fail", f"estimated ${estimate:.6f} for this claim; ${remaining:.6f} AI budget left")
@@ -183,8 +190,8 @@ class Pipeline:
         wf.add("budget", "ok", f"estimated ${estimate:.6f}; ${remaining:.6f} remaining this month")
 
         # 4. Extraction and verification.
-        ex_choices = [self._choices("extract", textproc.estimate_tokens(c) + PROMPT_OVERHEAD["extract"])
-                      for c in chunks]
+        ex_choices = [[ch for ch in self._choices("extract", textproc.estimate_tokens(c) + PROMPT_OVERHEAD["extract"])
+                       if single is None or ch.spec.name == single] for c in chunks]
         expected_extractor = ex_choices[0][0].spec.name if ex_choices[0] else ""
 
         async def extract_all():
@@ -217,7 +224,9 @@ class Pipeline:
                                          wf=wf, label="verify")
 
         try:
-            if len(chunks) == 1:
+            if single:
+                ex_out, ver_out = await extract_all(), None
+            elif len(chunks) == 1:
                 ex_out, ver_out = await asyncio.gather(extract_all(), verify(text), return_exceptions=True)
                 if isinstance(ex_out, BaseException):
                     raise ex_out
@@ -251,7 +260,9 @@ class Pipeline:
         extraction, ex_results, ex_notes = ex_out
         extractor = ex_results[0].provider
         ver_data = None
-        if isinstance(ver_out, BaseException):
+        if ver_out is None:
+            wf.add("verify", "warn", f"skipped: single-model mode, {extractor} was the only model")
+        elif isinstance(ver_out, BaseException):
             wf.add("verify", "fail", f"verifier unavailable: {ver_out}; the claim will need a human")
         else:
             ver_data, ver_res, _ = ver_out
@@ -320,6 +331,8 @@ class Pipeline:
                 except Exception as exc:  # noqa: BLE001 - no arbiter means a human decides
                     consensus_detail = f"third model unavailable ({exc}) -> human review"
                     wf.add("arbiter", "warn", consensus_detail)
+        elif single:
+            consensus_detail = f"single-model mode: only {extractor} read this claim, nothing cross-checked it -> human review"
         else:
             consensus_detail = "no verification result -> human review"
 
@@ -328,8 +341,10 @@ class Pipeline:
             "injection": bool(hits) or extraction["suspicious_instructions"],
             "injection_hits": hits or ["flagged by the extraction model"],
             "consensus": consensus, "consensus_detail": consensus_detail, "independent": independent,
+            "independent_detail": "single-model mode: no second model" if single else None,
             "recommendation": ver_data["recommendation"] if ver_data else "unavailable",
-            "recommendation_reason": ver_data["reason"] if ver_data else "verifier failed",
+            "recommendation_reason": ver_data["reason"] if ver_data else
+                ("single-model mode: no verifier" if single else "verifier failed"),
         }
 
         # 7. Business rules: the backend decides.

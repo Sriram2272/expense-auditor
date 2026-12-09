@@ -61,3 +61,7 @@ tr.bad td { background: var(--badbg); } tr.warnrow td { background: var(--warnbg
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 14px; }
 code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
 @media (max-width: 600px) { main { padding: 10px; } .card { padding: 12px; } }
+fieldset.mode { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px 10px; margin: 12px 0; }
+fieldset.mode legend { font-weight: 600; padding: 0 6px; }
+label.radio { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); }
+label.radio input { width: auto; margin-top: 4px; }

@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS claims (
     ai_overridden    INTEGER NOT NULL DEFAULT 0,
     injection_flag   INTEGER NOT NULL DEFAULT 0,
     policy_version   TEXT,
+    ai_mode          TEXT NOT NULL DEFAULT 'multi',
     rounds           INTEGER NOT NULL DEFAULT 0,
     version          INTEGER NOT NULL DEFAULT 1,
     created_at       TEXT NOT NULL,
@@ -233,6 +234,9 @@ class Database:
             conn = self._connect()
             try:
                 conn.executescript(SCHEMA)
+                cols = {r[1] for r in conn.execute("PRAGMA table_info(claims)")}
+                if "ai_mode" not in cols:  # a database made before the AI mode existed
+                    conn.execute("ALTER TABLE claims ADD COLUMN ai_mode TEXT NOT NULL DEFAULT 'multi'")
                 conn.commit()
             finally:
                 if self._memory_conn is None:

@@ -54,6 +54,16 @@
           <select id="preset"><option value="">— write your own —</option></select>
         </label>
         <textarea id="claim-text" rows="6" placeholder="e.g. Spent 4,200 on client dinner at Barbeque Nation last Friday, receipt BN-4471, plus cab 650 via Uber"></textarea>
+        <fieldset class="mode">
+          <legend>AI mode</legend>
+          <label class="radio"><input type="radio" name="ai-mode" value="multi" checked>
+            <span><b>Multi-model</b> (recommended): one model extracts, a different model verifies,
+            a third settles disagreements. Can auto-approve.</span></label>
+          <label class="radio"><input type="radio" name="ai-mode" value="single">
+            <span><b>Single model</b>: one model you choose reads the claim alone. Cheaper and faster,
+            but nothing cross-checks it, so it always goes to a manager.</span></label>
+          <label id="single-model-box" hidden>Model <select id="single-model"></select></label>
+        </fieldset>
         <details id="sim-box">
           <summary>Simulate failures (evaluation only)</summary>
           <div class="sim-grid">
